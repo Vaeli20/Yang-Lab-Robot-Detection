@@ -15,10 +15,10 @@ class VelocityFilter:
             raise ValueError("ema_alpha 必须在 (0, 1] 内")
 
         self.median_window = int(median_window)
-        self.ema_alpha = float(ema_alpha)
-        self.deadband = float(deadband)
-        self._buf = deque(maxlen=self.median_window)
-        self._ema_prev = None
+        self.ema_alpha     = float(ema_alpha)
+        self.deadband      = float(deadband)
+        self._buf          = deque(maxlen=self.median_window)
+        self._ema_prev     = None
 
     def filter(self, value):
         value = float(value)
@@ -28,7 +28,7 @@ class VelocityFilter:
             median_val = value
         else:
             sorted_vals = sorted(self._buf)
-            median_val = sorted_vals[len(sorted_vals) // 2]
+            median_val  = sorted_vals[len(sorted_vals) // 2]
 
         if self._ema_prev is None:
             out = median_val

@@ -26,6 +26,13 @@ EX:
 - PATCH Add logic to runsheet teaser delete to delete corresponding
   schedule cards.
 -->
+## Jaelynn - 11/16/2026
+### Changed
+- `main.py` saves what was detected with the images captured
+- `camera.py` now has a way to record what was detected
+- fixed spacing in `ArmDriver.py`, `camera.py`, `DM_CAN.py`, `filter.py`, <br>`Gripper_test 09-25-2026.py`, and `main.py`
+
+---
 ## Jaelynn - 11/13/2026
 ### Changed
 - `main.py`: Added stop camera recording functions as they were missing.

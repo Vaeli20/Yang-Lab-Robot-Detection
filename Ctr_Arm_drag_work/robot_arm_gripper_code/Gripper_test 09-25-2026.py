@@ -55,7 +55,7 @@ class TestingGrippers():
         self.log(f"扫描到 {len(ports)} 个串口")
     
 def main():
-    app = QApplication(sys.argv)
+    app    = QApplication(sys.argv)
     window = TestingGrippers()
     window.show()
     sys.exit(app.exec_())

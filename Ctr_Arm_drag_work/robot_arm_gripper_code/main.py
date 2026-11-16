@@ -1,6 +1,7 @@
 import os
 import sys
 import csv
+import json
 import cv2
 import time
 from datetime import datetime
@@ -8,8 +9,8 @@ from typing import List
 import torch
 
 import serial.tools.list_ports
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QBrush, QColor, QFont, QPixmap
+from PyQt5.QtCore import Qt, QTimer, QRect
+from PyQt5.QtGui import QBrush, QColor, QFont, QPixmap, QFontMetrics
 from PyQt5.QtWidgets import (
     QAbstractScrollArea,
     QApplication,
@@ -43,7 +44,7 @@ from robot_worker import RobotWorker
 from trajectory_io import save_trajectory_csv
 from camera import CameraWork, check_camera_quietly
 
-ARM_DOF = 6
+ARM_DOF   = 6
 TOTAL_DOF = 7
 
 ZH_TO_EN = {
@@ -168,70 +169,73 @@ class DragTeachWindow(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.is_connected = False
-        self.is_path_recording = False
-        self.is_path_playing = False
-        self.is_point_teaching = False
-        self.is_point_playing = False
+        self.is_connected            = False
+        self.is_path_recording       = False
+        self.is_path_playing         = False
+        self.is_point_teaching       = False
+        self.is_point_playing        = False
         self.current_point_highlight = -1
-        self.lang = "zh"
-        self._closing_after_home = False
-        self._allow_close = False
-        self.connected_port = ""
-        self.conn_status_raw = "未连接"
-        self.path_record_status_raw = "状态: 就绪"
-        self.path_play_status_raw = "状态: 无轨迹"
-        self.point_teach_status_raw = "状态: 就绪"
-        self.point_play_status_raw = "播放: 未开始"
-        self.is_setting_zero = False
-        self.arm_enabled = False
-        self.is_toggling_enable = False
-        self.enable_target_enabled = False
-        self.is_returning_home = False
+        self.lang                    = "zh"
+        self._closing_after_home     = False
+        self._allow_close            = False
+        self.connected_port          = ""
+        self.conn_status_raw         = "未连接"
+        self.path_record_status_raw  = "状态: 就绪"
+        self.path_play_status_raw    = "状态: 无轨迹"
+        self.point_teach_status_raw  = "状态: 就绪"
+        self.point_play_status_raw   = "播放: 未开始"
+        self.is_setting_zero         = False
+        self.arm_enabled             = False
+        self.is_toggling_enable      = False
+        self.enable_target_enabled   = False
+        self.is_returning_home       = False
 
         self.worker = RobotWorker()
         self.worker.log_msg.connect(self.log)
         self.worker.error_msg.connect(self.on_worker_error)
-        self.worker.connection_changed.connect(self.on_connection_changed)
         self.worker.angles_updated.connect(self.on_angles_updated)
-        self.worker.enable_state_changed.connect(self.on_enable_state_changed)
-        self.worker.enable_toggle_finished.connect(self.on_enable_toggle_finished)
         self.worker.zero_set_finished.connect(self.on_zero_set_finished)
+        self.worker.connection_changed.connect(self.on_connection_changed)
+        self.worker.enable_state_changed.connect(self.on_enable_state_changed)        
         self.worker.home_return_finished.connect(self.on_home_return_finished)
+        self.worker.enable_toggle_finished.connect(self.on_enable_toggle_finished)
 
         self.worker.record_status.connect(self.path_record_status_update)
         self.worker.record_finished.connect(self.on_path_record_finished)
         self.worker.traj_play_status.connect(self.path_play_status_update)
         self.worker.traj_play_finished.connect(self.on_path_play_finished)
 
-        self.worker.point_teach_status.connect(self.point_teach_status_update)
-        self.worker.point_captured.connect(self.on_point_captured)
-        self.worker.point_play_status.connect(self.point_play_status_update)
+        self.worker.point_captured.connect(self.on_point_captured)        
         self.worker.point_action_started.connect(self.highlight_point_row)
+        self.worker.point_play_status.connect(self.point_play_status_update)
         self.worker.point_play_finished.connect(self.on_point_play_finished)
+        self.worker.point_teach_status.connect(self.point_teach_status_update)
         self.worker.finished.connect(self.on_worker_thread_finished)
         self.worker.start()
 
         # ==================== Camera state ====================
 
         # One worker and one preview per active camera.
-        self.camera_workers = {}
-        self.camera_preview_labels = {}
-        self.latest_camera_images = {}
+        self.camera_workers           = {}
+        self.camera_preview_labels    = {}
+        self.latest_camera_images     = {}
+        self.latest_camera_detections = {}
 
         # Keep this for compatibility with existing single-camera code.
         self.latest_camera_image = None
 
         # Point-teaching camera recording.
-        self.point_recording_dir = None
-        self.point_recording_csv = None
-        self.point_recording_file = None
+        self.point_recording_dir    = None
+        self.point_recording_csv    = None
+        self.point_recording_file   = None
         self.point_recording_writer = None
-        self.point_capture_count = 0
+        self.point_capture_count    = 0
 
         # Continuous trajectory camera recording.
-        self.CT_session_dir = None
-        self.CT_camera_images_dir = None
+        self.CT_session_dir        = None
+        self.CT_camera_images_dir  = None
+        self.CT_detection_log_path = None
+        self.CT_detection_log_file = None
 
         self.CT_camera_timer = QTimer(self)
         self.CT_camera_timer.timeout.connect(self.capture_CT_camera_frame)
@@ -252,7 +256,7 @@ class DragTeachWindow(QMainWindow):
         main_layout = QVBoxLayout(central_widget)
 
         self.title_label = QLabel("机械臂拖动示教系统：J1~J6 + 夹爪G反馈/力位混合控制")
-        title = self.title_label
+        title            = self.title_label
         title.setFont(QFont("Arial", 15, QFont.Bold))
         title.setAlignment(Qt.AlignCenter)
         main_layout.addWidget(title)
@@ -269,7 +273,7 @@ class DragTeachWindow(QMainWindow):
         main_layout.addWidget(self.build_log_group())
 
     def build_connection_group(self):
-        group = QGroupBox("串口连接")
+        group  = QGroupBox("串口连接")
         layout = QHBoxLayout(group)
 
         layout.addWidget(QLabel("串口:"))
@@ -319,10 +323,10 @@ class DragTeachWindow(QMainWindow):
         return group
 
     def build_path_tab(self):
-        tab = QWidget()
+        tab    = QWidget()
         layout = QVBoxLayout(tab)
 
-        record_group = QGroupBox("连续轨迹记录：自动记录 J1~J6 + 夹爪G反馈")
+        record_group  = QGroupBox("连续轨迹记录：自动记录 J1~J6 + 夹爪G反馈")
         record_layout = QVBoxLayout(record_group)
 
         name_layout = QHBoxLayout()
@@ -332,18 +336,19 @@ class DragTeachWindow(QMainWindow):
         name_layout.addWidget(self.path_filename_edit)
         record_layout.addLayout(name_layout)
 
-        save_layout = QHBoxLayout()
-        save_layout.addWidget(QLabel("保存路径:"))
+        save_layout             = QHBoxLayout()
         self.path_save_dir_edit = QLineEdit()
+        self.path_browse_btn    = QPushButton("浏览")
+        save_layout.addWidget(QLabel("保存路径:"))
         self.path_save_dir_edit.setText(self.get_default_path())
         save_layout.addWidget(self.path_save_dir_edit)
-        self.path_browse_btn = QPushButton("浏览")
         self.path_browse_btn.clicked.connect(self.browse_path_save_dir)
         save_layout.addWidget(self.path_browse_btn)
         record_layout.addLayout(save_layout)
 
         param_layout = QHBoxLayout()
         param_layout.addWidget(QLabel("记录频率:"))
+
         self.path_record_hz_spin = QSpinBox()
         self.path_record_hz_spin.setRange(10, 200)
         self.path_record_hz_spin.setValue(100)
@@ -370,7 +375,7 @@ class DragTeachWindow(QMainWindow):
         record_layout.addWidget(self.path_record_status)
         layout.addWidget(record_group)
 
-        play_group = QGroupBox("连续轨迹播放：读取CSV并按时间戳慢放/原速播放，CSV中的G作为第7轴播放")
+        play_group  = QGroupBox("连续轨迹播放：读取CSV并按时间戳慢放/原速播放，CSV中的G作为第7轴播放")
         play_layout = QVBoxLayout(play_group)
 
         file_layout = QHBoxLayout()
@@ -416,10 +421,10 @@ class DragTeachWindow(QMainWindow):
         return tab
 
     def build_point_tab(self):
-        tab = QWidget()
+        tab    = QWidget()
         layout = QVBoxLayout(tab)
 
-        teach_group = QGroupBox("点位示教：开启重力补偿，把机械臂和夹爪拖到位置后点击“记录当前点位”")
+        teach_group  = QGroupBox("点位示教：开启重力补偿，把机械臂和夹爪拖到位置后点击“记录当前点位”")
         teach_layout = QVBoxLayout(teach_group)
 
         param_layout = QHBoxLayout()
@@ -473,7 +478,7 @@ class DragTeachWindow(QMainWindow):
         param_layout.addStretch()
         teach_layout.addLayout(param_layout)
 
-        button_layout = QHBoxLayout()
+        button_layout        = QHBoxLayout()
         self.point_teach_btn = QPushButton("开始点位示教/重力补偿")
         self.point_teach_btn.clicked.connect(self.toggle_point_teach)
         button_layout.addWidget(self.point_teach_btn)
@@ -488,15 +493,15 @@ class DragTeachWindow(QMainWindow):
         teach_layout.addLayout(button_layout)
 
         self.point_teach_status = QLabel("状态: 就绪")
+        self.point_play_status  = QLabel("播放: 未开始")
         teach_layout.addWidget(self.point_teach_status)
-        self.point_play_status = QLabel("播放: 未开始")
         teach_layout.addWidget(self.point_play_status)
         layout.addWidget(teach_group)
 
-        table_group = QGroupBox("点位程序编辑：J1~J6、夹爪G、六轴最大速度、间隔、夹爪速度、夹爪力度均可直接修改")
+        table_group  = QGroupBox("点位程序编辑：J1~J6、夹爪G、六轴最大速度、间隔、夹爪速度、夹爪力度均可直接修改")
         table_layout = QVBoxLayout(table_group)
 
-        file_buttons = QHBoxLayout()
+        file_buttons        = QHBoxLayout()
         self.point_load_btn = QPushButton("导入点位CSV")
         self.point_load_btn.clicked.connect(self.load_point_program)
         file_buttons.addWidget(self.point_load_btn)
@@ -525,7 +530,6 @@ class DragTeachWindow(QMainWindow):
 
         self.point_table = QTableWidget(0, 13)
         self.point_table.setHorizontalHeader(WrappedHeaderView(Qt.Horizontal, self.point_table))
-        #self.point_table.setWordWrap(True)
         self.point_table.setHorizontalHeaderLabels(POINT_HEADERS_EN if self.lang == "en" else POINT_HEADERS_ZH)
 
         self.point_column_weights = [
@@ -594,8 +598,8 @@ class DragTeachWindow(QMainWindow):
         return tab
 
     def build_angle_group(self):
-        group = QGroupBox("实时关节角度")
-        layout = QVBoxLayout(group)
+        group           = QGroupBox("实时关节角度")
+        layout          = QVBoxLayout(group)
         self.angle_text = QLabel("J1: 0.0000  J2: 0.0000  J3: 0.0000  J4: 0.0000  J5: 0.0000  J6: 0.0000  G: 0.0000")
         self.angle_text.setAlignment(Qt.AlignCenter)
         self.angle_text.setFont(QFont("Consolas", 10))
@@ -603,19 +607,19 @@ class DragTeachWindow(QMainWindow):
         return group
 
     def build_log_group(self):
-        group = QGroupBox("日志")
-        layout = QVBoxLayout(group)
+        group         = QGroupBox("日志")
+        layout        = QVBoxLayout(group)
         self.log_text = QTextEdit()
         self.log_text.setReadOnly(True)
         self.log_text.setMaximumHeight(120)
         layout.addWidget(self.log_text)
         return group
-    
+
     def build_camera_tab(self):
-        tab = QWidget()
+        tab    = QWidget()
         layout = QVBoxLayout(tab)
 
-        group = QGroupBox("AI Object and Color Detector")
+        group        = QGroupBox("AI Object and Color Detector")
         group_layout = QVBoxLayout(group)
 
         # ==================== Camera mode ====================
@@ -656,7 +660,7 @@ class DragTeachWindow(QMainWindow):
         # ==================== Camera preview ====================
 
         self.camera_preview_container = QWidget()
-        self.camera_preview_layout = QGridLayout(self.camera_preview_container)
+        self.camera_preview_layout    = QGridLayout(self.camera_preview_container)
 
         self.camera_preview_scroll = QScrollArea()
         self.camera_preview_scroll.setWidgetResizable(True)
@@ -699,7 +703,7 @@ class DragTeachWindow(QMainWindow):
         if text.startswith("状态: 正在执行第 "):
             # 状态: 正在执行第 1/5 个动作，预计运动 2.00s
             try:
-                rest = text.replace("状态: 正在执行第 ", "", 1)
+                rest                  = text.replace("状态: 正在执行第 ", "", 1)
                 count_part, time_part = rest.split(" 个动作，预计运动 ", 1)
                 return f"Status: executing action {count_part}, estimated motion {time_part}"
             except Exception:
@@ -815,8 +819,8 @@ class DragTeachWindow(QMainWindow):
             self.worker.request_disconnect()
 
     def on_connection_changed(self, connected, port):
-        self.is_connected = connected
-        self.arm_enabled = connected
+        self.is_connected       = connected
+        self.arm_enabled        = connected
         self.is_toggling_enable = False
         self.connect_btn.setEnabled(True)
         if connected:
@@ -824,7 +828,7 @@ class DragTeachWindow(QMainWindow):
             self.connect_btn.setStyleSheet("background-color: #f44336; color: white;")
             self.port_combo.setEnabled(False)
             self.refresh_btn.setEnabled(False)
-            self.connected_port = port
+            self.connected_port  = port
             self.conn_status_raw = f"已连接 {port}"
             self.conn_status.setText(self.ui_status(self.conn_status_raw))
             self.conn_status.setStyleSheet("color: green;")
@@ -834,15 +838,15 @@ class DragTeachWindow(QMainWindow):
             self.home_btn.setEnabled(self.arm_enabled)
         else:
             self.is_path_recording = False
-            self.is_path_playing = False
+            self.is_path_playing   = False
             self.is_point_teaching = False
-            self.is_point_playing = False
-            self.arm_enabled = False
+            self.is_point_playing  = False
+            self.arm_enabled       = False
             self.connect_btn.setText(self.ui("连接"))
             self.connect_btn.setStyleSheet("background-color: #4CAF50; color: white;")
             self.port_combo.setEnabled(True)
             self.refresh_btn.setEnabled(True)
-            self.connected_port = ""
+            self.connected_port  = ""
             self.conn_status_raw = "未连接"
             self.conn_status.setText(self.ui_status(self.conn_status_raw))
             self.conn_status.setStyleSheet("color: gray;")
@@ -869,7 +873,7 @@ class DragTeachWindow(QMainWindow):
         box.setIcon(QMessageBox.Warning)
         box.setWindowTitle(self.ui("确认"))
         box.setText(self.ui("确定将当前位置设置为0点吗？\n设置后不可逆。"))
-        ok_btn = box.addButton(self.ui("确定"), QMessageBox.AcceptRole)
+        ok_btn     = box.addButton(self.ui("确定"), QMessageBox.AcceptRole)
         cancel_btn = box.addButton(self.ui("取消"), QMessageBox.RejectRole)
         box.setDefaultButton(cancel_btn)
         box.exec_()
@@ -955,8 +959,8 @@ class DragTeachWindow(QMainWindow):
         if self.is_setting_zero or self.is_toggling_enable:
             return
 
-        target_enabled = not self.arm_enabled
-        self.is_toggling_enable = True
+        target_enabled             = not self.arm_enabled
+        self.is_toggling_enable    = True
         self.enable_target_enabled = target_enabled
         self.enable_btn.setEnabled(False)
         self.enable_btn.setText(self.ui("使能中..." if target_enabled else "失能中..."))
@@ -973,7 +977,7 @@ class DragTeachWindow(QMainWindow):
 
     def on_enable_toggle_finished(self, ok, enabled, message):
         self.is_toggling_enable = False
-        self.arm_enabled = bool(enabled)
+        self.arm_enabled        = bool(enabled)
         self.tabs.setEnabled(True)
         self.connect_btn.setEnabled(True)
         self.set_zero_btn.setEnabled(self.is_connected and not self.is_setting_zero)
@@ -1016,13 +1020,13 @@ class DragTeachWindow(QMainWindow):
 
         self.point_table.horizontalHeader().setStretchLastSection(True)
 
-        table = self.point_table
+        table           = self.point_table
         available_width = table.viewport().width()
 
         if available_width <= 0:
             return
 
-        weights = self.point_column_weights
+        weights      = self.point_column_weights
         total_weight = sum(weights)
 
         # Distribute the available width according to the column weights.
@@ -1092,7 +1096,7 @@ class DragTeachWindow(QMainWindow):
 
         if count > 0:
             session_dir = self.CT_session_dir or self.get_default_path()
-            filename = self.path_filename_edit.text().strip()
+            filename    = self.path_filename_edit.text().strip()
 
             if not filename:
                 filename = f"trajectory_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
@@ -1281,15 +1285,15 @@ class DragTeachWindow(QMainWindow):
             item.setTextAlignment(Qt.AlignCenter)
 
     def get_point_actions_from_table(self) -> List[PointAction]:
-        actions: List[PointAction] = []
+        actions: List[PointAction]  = []
         for row in range(self.point_table.rowCount()):
             try:
-                q = [float(self.cell_text(row, c)) for c in range(1, 8)]
-                speed = float(self.cell_text(row, 8))
-                pause = float(self.cell_text(row, 9))
-                gripper_speed = float(self.cell_text(row, 10))
+                q                   = [float(self.cell_text(row, c)) for c in range(1, 8)]
+                speed               = float(self.cell_text(row, 8))
+                pause               = float(self.cell_text(row, 9))
+                gripper_speed       = float(self.cell_text(row, 10))
                 gripper_force_limit = float(self.cell_text(row, 11))
-                note = self.cell_text(row, 12)
+                note                = self.cell_text(row, 12)
             except ValueError as e:
                 raise ValueError(f"第 {row + 1} 行存在非数字内容，请检查角度、六轴速度、间隔、夹爪速度和夹爪力度") from e
             if speed <= 0:
@@ -1320,7 +1324,7 @@ class DragTeachWindow(QMainWindow):
         selected = self.point_table.selectedIndexes()
         if not selected:
             return
-        row = selected[0].row()
+        row     = selected[0].row()
         new_row = row + direction
         if new_row < 0 or new_row >= self.point_table.rowCount():
             return
@@ -1341,7 +1345,7 @@ class DragTeachWindow(QMainWindow):
         selected = self.point_table.selectedIndexes()
         if not selected:
             return
-        row = selected[0].row()
+        row     = selected[0].row()
         new_row = row + direction
         if new_row < 0 or new_row >= self.point_table.rowCount():
             return
@@ -1391,15 +1395,15 @@ class DragTeachWindow(QMainWindow):
 
     def set_point_edit_controls_enabled(self, enabled: bool):
         self.point_table.setEnabled(enabled)
+        self.point_up_btn.setEnabled(enabled)
         self.point_load_btn.setEnabled(enabled)
         self.point_save_btn.setEnabled(enabled)
-        self.point_delete_btn.setEnabled(enabled)
-        self.point_up_btn.setEnabled(enabled)
         self.point_down_btn.setEnabled(enabled)
         self.point_clear_btn.setEnabled(enabled)
+        self.point_delete_btn.setEnabled(enabled)
         self.capture_point_btn.setEnabled(enabled)
-        self.point_default_gripper_speed_spin.setEnabled(enabled)
         self.point_default_force_spin.setEnabled(enabled)
+        self.point_default_gripper_speed_spin.setEnabled(enabled)
         self.point_teach_btn.setEnabled(enabled or self.is_point_teaching)
 
     # ==================== 点位播放 ====================
@@ -1448,8 +1452,8 @@ class DragTeachWindow(QMainWindow):
 
     def highlight_point_row(self, row_index: int):
         self.current_point_highlight = row_index
-        normal_brush = QBrush()
-        blue_brush = QBrush(QColor(80, 160, 255))
+        normal_brush                 = QBrush()
+        blue_brush                   = QBrush(QColor(80, 160, 255))
         for r in range(self.point_table.rowCount()):
             for c in range(self.point_table.columnCount()):
                 item = self.point_table.item(r, c)
@@ -1487,8 +1491,6 @@ class DragTeachWindow(QMainWindow):
         """Return selected camera indices based on the current mode."""
 
         if self.camera_mode_selector.currentData() == "single":
-
-            # Get the selected camera from the dropdown.
             camera_index = self.camera_selector.currentData()
 
             if camera_index is None:
@@ -1497,8 +1499,6 @@ class DragTeachWindow(QMainWindow):
             return [int(camera_index)]
 
         else:
-
-            # Get all selected cameras from the multiple-camera list.
             return [int(item.data(Qt.UserRole)) for item in self.camera_multi_selector.selectedItems()]
 
     def toggle_camera_detector(self):
@@ -1536,7 +1536,8 @@ class DragTeachWindow(QMainWindow):
             worker = CameraWork(camera_index=camera_index)
 
             worker.frame_ready.connect(lambda image, index=camera_index: self.update_camera_frame(index, image))
-
+            worker.detection_ready.connect(lambda index, data: self.update_camera_detections(index, data))
+            
             worker.log_msg.connect(self.log)
 
             worker.finished.connect(lambda index=camera_index: self.on_camera_finished(index))
@@ -1564,8 +1565,8 @@ class DragTeachWindow(QMainWindow):
 
             # Arrange previews based on the selected mode.
             position = len(self.camera_preview_labels) - 1
-            row = position // column_count
-            column = position % column_count
+            row      = position // column_count
+            column   = position % column_count
 
             self.camera_preview_layout.addWidget(preview, row, column)
 
@@ -1590,6 +1591,15 @@ class DragTeachWindow(QMainWindow):
         if preview is not None:
             preview.setPixmap(QPixmap.fromImage(qt_image).scaled(preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
+    def update_camera_detections(self, camera_index, metadata):
+            """Store the most recent structured detection result for a camera."""
+
+            self.latest_camera_detections[camera_index] = metadata or {
+                "detections": [],
+                "motion_detected": False,
+                "motion_boxes": [],
+            }
+
     def on_camera_finished(self, camera_index):
         """Handle a camera worker that has finished."""
 
@@ -1599,6 +1609,7 @@ class DragTeachWindow(QMainWindow):
             self.camera_workers.pop(camera_index, None)
 
         self.latest_camera_images.pop(camera_index, None)
+        self.latest_camera_detections.pop(camera_index, None)
         self.camera_preview_labels.pop(camera_index, None)
 
         if not self.camera_workers:
@@ -1626,6 +1637,7 @@ class DragTeachWindow(QMainWindow):
             self.camera_workers.pop(camera_index, None)
 
         self.latest_camera_images.clear()
+        self.latest_camera_detections.clear()
         self.latest_camera_image = None
 
         self.clear_camera_previews()
@@ -1643,7 +1655,7 @@ class DragTeachWindow(QMainWindow):
         """Remove all camera preview widgets."""
 
         while self.camera_preview_layout.count():
-            item = self.camera_preview_layout.takeAt(0)
+            item   = self.camera_preview_layout.takeAt(0)
             widget = item.widget()
 
             if widget is not None:
@@ -1729,7 +1741,7 @@ class DragTeachWindow(QMainWindow):
             except Exception as e:
                 self.log(f"Error closing point camera recording: {e}")
             finally:
-                self.point_recording_file = None
+                self.point_recording_file   = None
                 self.point_recording_writer = None
                 self.log("Point camera recording stopped.")
 
@@ -1789,7 +1801,7 @@ class DragTeachWindow(QMainWindow):
         session_dir = os.path.join(self.get_default_path(), f"trajectory_session_{timestamp}")
         os.makedirs(session_dir, exist_ok=True)
 
-        self.CT_session_dir = session_dir
+        self.CT_session_dir      = session_dir
         self.point_recording_dir = session_dir
 
         self.CT_camera_images_dir = os.path.join(session_dir, "camera_images")
@@ -1799,21 +1811,20 @@ class DragTeachWindow(QMainWindow):
         for camera_index in self.camera_workers:
             os.makedirs(os.path.join(self.CT_camera_images_dir, f"camera_{camera_index}"), exist_ok=True)
 
-        self.point_recording_csv = os.path.join(session_dir, "camera_references.csv")
-
-        self.point_recording_file = open(self.point_recording_csv, "w",newline="", encoding="utf-8")
-
+        self.point_recording_csv    = os.path.join(session_dir, "camera_references.csv")
+        self.point_recording_file   = open(self.point_recording_csv, "w",newline="", encoding="utf-8")
         self.point_recording_writer = csv.writer(self.point_recording_file)
-
         self.point_recording_writer.writerow(["elapsed_time_s", "camera_index", "image_file"])
+
+        # JSON Lines: one record per saved camera image, synchronized by image_file.
+        self.CT_detection_log_path = os.path.join(session_dir, "detection_log.jsonl")
+        self.CT_detection_log_file = open(self.CT_detection_log_path, "w", encoding="utf-8")
 
         # Each camera has its own frame counter.
         self.CT_camera_frame_counts = {camera_index: 0 for camera_index in self.camera_workers}
-
-        self.CT_camera_start_time = time.perf_counter()
+        self.CT_camera_start_time   = time.perf_counter()
 
         self.CT_camera_timer.start(self.CT_camera_interval)
-
         self.log(f"Camera recording folder: {session_dir}")
 
     def stop_CT_camera_recording(self):
@@ -1822,18 +1833,19 @@ class DragTeachWindow(QMainWindow):
         if self.CT_camera_timer.isActive():
             self.CT_camera_timer.stop()
 
-        recording_file = self.point_recording_file
-        try:
-            if recording_file is not None and not recording_file.closed:
-                recording_file.flush()
-                recording_file.close()
-        except Exception as e:
-            self.log(f"Error closing trajectory camera recording: {e}")
-        finally:
-            self.point_recording_file = None
-            self.point_recording_writer = None
-            self.CT_camera_frame_counts = {}
-            self.log("Trajectory camera recording stopped.")
+        for recording_file in (self.point_recording_file, self.CT_detection_log_file):
+            try:
+                if recording_file is not None and not recording_file.closed:
+                    recording_file.flush()
+                    recording_file.close()
+            except Exception as e:
+                self.log(f"Error closing trajectory recording file: {e}")
+
+        self.point_recording_file   = None
+        self.point_recording_writer = None
+        self.CT_detection_log_file  = None
+        self.CT_camera_frame_counts = {}
+        self.log("Trajectory camera and detection recording stopped.")
     
     def capture_CT_camera_frame(self):
         """Save the latest frame from every active camera."""
@@ -1842,8 +1854,7 @@ class DragTeachWindow(QMainWindow):
             return
 
         elapsed_time = (time.perf_counter() - self.CT_camera_start_time)
-
-        saved_count = 0
+        saved_count  = 0
 
         for camera_index, qt_image in list(self.latest_camera_images.items()):
             if qt_image is None:
@@ -1853,24 +1864,39 @@ class DragTeachWindow(QMainWindow):
             os.makedirs(camera_folder, exist_ok=True)
 
             frame_count = (self.CT_camera_frame_counts.get(camera_index, 0) + 1)
-
-            filename = f"frame_{frame_count:06d}.png"
-            image_path = os.path.join(camera_folder, filename)
+            filename    = f"frame_{frame_count:06d}.png"
+            image_path  = os.path.join(camera_folder, filename)
 
             if not qt_image.save(image_path, "PNG"):
                 self.log(f"Failed to save camera {camera_index}: {image_path}")
                 continue
 
             self.CT_camera_frame_counts[camera_index] = frame_count
-
             relative_path = os.path.relpath(image_path, self.CT_session_dir)
 
             self.point_recording_writer.writerow([f"{elapsed_time:.4f}", camera_index, relative_path])
+
+            detection_data   = self.latest_camera_detections.get(camera_index) or {}
+            detection_record = {
+                "elapsed_time_s": round(elapsed_time, 4),
+                "camera_index": int(camera_index),
+                "frame": relative_path.replace(os.sep, "/"),
+                "objects_detected": detection_data.get("detections", []),
+                "motion_detected": bool(detection_data.get("motion_detected", False)),
+                "motion_boxes": detection_data.get("motion_boxes", []),
+            }
+
+            if self.CT_detection_log_file is not None:
+                self.CT_detection_log_file.write(
+                    json.dumps(detection_record, ensure_ascii=False) + "\n"
+                )
 
             saved_count += 1
 
         if saved_count:
             self.point_recording_file.flush()
+            if self.CT_detection_log_file is not None:
+                self.CT_detection_log_file.flush()
 
     # ==================== 公共回调 ====================
     def on_angles_updated(self, q):
@@ -1896,7 +1922,7 @@ class DragTeachWindow(QMainWindow):
         self.reset_all_buttons_after_stop()
 
     def log(self, msg):
-        ts = datetime.now().strftime("%H:%M:%S")
+        ts          = datetime.now().strftime("%H:%M:%S")
         log_message = f"[{ts}] {msg}"
 
         # Check whether the log widget has been created yet
@@ -1947,22 +1973,13 @@ class WrappedHeaderView(QHeaderView):
         painter.fillRect(rect, self.palette().button())
 
         model = self.model()
-        text = model.headerData(
-            logicalIndex, self.orientation(), Qt.DisplayRole
-        )
-
-        from PyQt5.QtCore import QRect
-        from PyQt5.QtGui import QFontMetrics
+        text  = model.headerData(logicalIndex, self.orientation(), Qt.DisplayRole)
 
         text_rect = rect.adjusted(3, 2, -3, -2)
         painter.setPen(self.palette().buttonText().color())
         painter.setFont(self.font())
 
-        painter.drawText(
-            text_rect,
-            Qt.AlignCenter | Qt.TextWordWrap,
-            str(text or "")
-        )
+        painter.drawText(text_rect, Qt.AlignCenter | Qt.TextWordWrap, str(text or ""))
         painter.restore()
 
 def main():
