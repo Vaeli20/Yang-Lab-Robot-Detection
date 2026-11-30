@@ -260,19 +260,6 @@ class RobotController:
         print("Cur q: {:.5g}".format(motor.getPosition()))
         self.RobotCtrl.disable(motor)
 
-    # def set_motor_param(self, motor, acc, dec, kp_asr, ki_asr, kp_apr, ki_apr):
-    #     params = [acc, dec, kp_asr, ki_asr, kp_apr, ki_apr]
-    #     params_name = [DM_variable.ACC, DM_variable.DEC, DM_variable.KP_ASR, DM_variable.KI_ASR, DM_variable.KP_APR, DM_variable.KI_APR]
-    #     for i in range(len(params)):
-    #         self.RobotCtrl.change_motor_param(motor, params_name[i], params[i])
-    #         self.RobotCtrl.refresh_motor_status(motor)
-    #         cur_param = self.RobotCtrl.read_motor_param(motor, params_name[i])
-    #         if abs(cur_param - params[i]) > 1e-8:
-    #             print(cur_param)
-    #             return False
-
-    #     return True
-
     def set_motor_mode(self, motor, mode):
         """
         设置单个电机控制模式。
@@ -289,17 +276,6 @@ class RobotController:
         if curr_mode != mode:
             return False
         return True
-
-    # def set_mode(self):
-    #     for i, joint in enumerate(self.joints):
-    #         if not self.set_motor_mode(joint, Control_Type.POS_VEL):
-    #             print(f"joint {i} set failed")
-    #             return False
-        
-    #     if not self.set_motor_mode(self.gripper, Control_Type.Torque_Pos):
-    #         return False
-        
-    #     return True
     
     def set_mit_mode(self):
         for i, joint in enumerate(self.joints):
@@ -322,20 +298,6 @@ class RobotController:
             return False
         
         return True
-
-    # def set_joint_param(self):
-    #     for joint in self.joints:
-    #         if joint.MotorType == DM_Motor_Type.DM4340:
-    #             if not self.set_motor_param(motor=joint, acc=8, dec=-8, kp_asr=0.000884, ki_asr=0.005, kp_apr=500, ki_apr=0.0001):
-    #                 return False
-    #         elif joint.MotorType == DM_Motor_Type.DM4310:
-    #             if not self.set_motor_param(motor=joint, acc=10, dec=-10, kp_asr=0.00172, ki_asr=0.002, kp_apr=100, ki_apr=0.01):
-    #                 return False
-    #         elif joint.MotorType == DM_Motor_Type.DM6248:
-    #             if not self.set_motor_param(motor=joint, acc=5, dec=-5, kp_asr=0.00068, ki_asr=0.001, kp_apr=400, ki_apr=0.001):
-    #                 return False
-
-    #     return True
 
     def set_zero(self) -> bool:
         ret = True
@@ -405,17 +367,6 @@ class RobotController:
             self.RobotCtrl.control_pos_force(self.gripper, gripper_angle, v, tau_limit)
         else:
             print("Only Slave Arm can set gripper")
-
-    # def check_joint_limits(self, joint_angles):
-    #     """检查关节角度是否在限程内。"""
-    #     for i, angle in enumerate(joint_angles):
-    #         min_val, max_val = self.joint_ranges[i]  # 获取最小和最大值
-    #         angle_rounded = round(angle, 2)  # 保留两位小数判断，避免精度误触
-    #         if not (min_val <= angle_rounded <= max_val):
-    #             raise ValueError(
-    #                 f"关节 {i + 1} 超出范围: 原始值 {angle:.3f}（保留两位 {angle_rounded}）不在 [{min_val}, {max_val}] 内"
-    #             )
-    #     return True
 
     def gravity_compensation(self):
         """

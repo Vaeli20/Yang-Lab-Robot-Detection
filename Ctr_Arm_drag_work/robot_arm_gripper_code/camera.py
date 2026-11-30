@@ -39,7 +39,6 @@ class CameraWork(QThread):
         self.running = True
         cap = None
         try:
-
             model_name            = self.cfg.get('model', self.cfg.get('model'))
             conf_th               = float(self.cfg['conf_threshold'])        
             iou_th                = float(self.cfg['iou_threshold'])

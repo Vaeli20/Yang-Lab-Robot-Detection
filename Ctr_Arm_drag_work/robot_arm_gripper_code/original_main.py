@@ -32,10 +32,8 @@ from point_io import PointAction, read_point_program_csv, save_point_program_csv
 from robot_worker import RobotWorker
 from trajectory_io import save_trajectory_csv
 
-
 ARM_DOF = 6
 TOTAL_DOF = 7
-
 
 ZH_TO_EN = {
     "拖动示教控制器 - 夹爪力位混合版": "Drag Teaching Controller - Gripper Force-Position Mode",
@@ -147,7 +145,6 @@ POINT_HEADERS_ZH = [
 ]
 
 POINT_HEADERS_EN = [ZH_TO_EN.get(x, x) for x in POINT_HEADERS_ZH]
-
 
 class DragTeachWindow(QMainWindow):
     def __init__(self):
@@ -1230,13 +1227,11 @@ class DragTeachWindow(QMainWindow):
             self._allow_close = True
             self.close()
 
-
 def main():
     app = QApplication(sys.argv)
     window = DragTeachWindow()
     window.show()
     sys.exit(app.exec_())
-
 
 if __name__ == "__main__":
     main()

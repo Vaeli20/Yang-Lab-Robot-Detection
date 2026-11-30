@@ -26,6 +26,11 @@ EX:
 - PATCH Add logic to runsheet teaser delete to delete corresponding
   schedule cards.
 -->
+## Jaelynn - 11/30/2026
+
+- Just did a look back on the files and removed unneeded spaces
+
+---
 ## Jaelynn - 11/16/2026
 ### Changed
 - `main.py` saves what was detected with the images captured
