@@ -12,23 +12,23 @@ class Motor:
         :param SlaveID: CANID 电机ID
         :param MasterID: MasterID 主机ID 建议不要设为0
         """
-        self.Pd = float(0)
-        self.Vd = float(0)
-        self.state = int(0)
-        self.state_q = float(0)
-        self.state_dq = float(0)
-        self.state_tau = float(0)
-        self.SlaveID = SlaveID
-        self.MasterID = MasterID
-        self.MotorType = MotorType
-        self.isEnable = False
-        self.NowControlMode = Control_Type.MIT
+        self.Pd              = float(0)
+        self.Vd              = float(0)
+        self.state           = int(0)
+        self.state_q         = float(0)
+        self.state_dq        = float(0)
+        self.state_tau       = float(0)
+        self.SlaveID         = SlaveID
+        self.MasterID        = MasterID
+        self.MotorType       = MotorType
+        self.isEnable        = False
+        self.NowControlMode  = Control_Type.MIT
         self.temp_param_dict = {}
 
     def recv_data(self, state: int, q: float, dq: float, tau: float):
-        self.state = state
-        self.state_q = q
-        self.state_dq = dq
+        self.state     = state
+        self.state_q   = q
+        self.state_dq  = dq
         self.state_tau = tau
 
     def getState(self):
@@ -70,21 +70,21 @@ class MotorControl:
     send_data_frame = np.array(
         [0x55, 0xAA, 0x1e, 0x03, 0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0x00, 0x08, 0x00,
          0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x00], np.uint8)
-    #                4310           4310_48        4340           4340_48
-    Limit_Param = [[12.5, 30, 10], [12.5, 50, 10], [12.5, 8, 28], [12.5, 10, 28],
-                   # 6006           8006           8009            10010L         10010
-                   [12.5, 45, 20], [12.5, 45, 40], [12.5, 45, 54], [12.5, 25, 200], [12.5, 20, 200],
-                   # H3510            DMG62150      DMH6220
-                   [12.5 , 280 , 1],[12.5 , 45 , 10],[12.5 , 45 , 10], [12.5, 20, 120]]
+    #                4310             4310_48         4340             4340_48
+    Limit_Param = [[12.5,  30, 10],  [12.5, 50, 10],  [12.5,  8, 28],  [12.5, 10,  28],
+                   # 6006             8006            8009             10010L            10010
+                   [12.5,  45, 20],  [12.5, 45, 40],  [12.5, 45, 54],  [12.5, 25, 200],  [12.5, 20, 200],
+                   # H3510            DMG62150        DMH6220
+                   [12.5, 280,  1],  [12.5, 45, 10],  [12.5, 45, 10],  [12.5, 20, 120]]
 
     def __init__(self, serial_device):
         """
         define MotorControl object 定义电机控制对象
         :param serial_device: serial object 串口对象
         """
-        self.serial_ = serial_device
+        self.serial_    = serial_device
         self.motors_map = dict()
-        self.data_save = bytes()  # save data
+        self.data_save  = bytes()  # save data
         if self.serial_.is_open:  # open the serial port
             print("Serial port is open")
             serial_device.close()
@@ -104,16 +104,16 @@ class MotorControl:
         if DM_Motor.SlaveID not in self.motors_map:
             print("controlMIT ERROR : Motor ID not found")
             return
-        kp_uint = float_to_uint(kp, 0, 500, 12)
-        kd_uint = float_to_uint(kd, 0, 5, 12)
-        MotorType = DM_Motor.MotorType
-        Q_MAX = self.Limit_Param[MotorType][0]
-        DQ_MAX = self.Limit_Param[MotorType][1]
-        TAU_MAX = self.Limit_Param[MotorType][2]
-        q_uint = float_to_uint(q, -Q_MAX, Q_MAX, 16)
-        dq_uint = float_to_uint(dq, -DQ_MAX, DQ_MAX, 12)
-        tau_uint = float_to_uint(tau, -TAU_MAX, TAU_MAX, 12)
-        data_buf = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
+        kp_uint     = float_to_uint(kp, 0, 500, 12)
+        kd_uint     = float_to_uint(kd, 0, 5, 12)
+        MotorType   = DM_Motor.MotorType
+        Q_MAX       = self.Limit_Param[MotorType][0]
+        DQ_MAX      = self.Limit_Param[MotorType][1]
+        TAU_MAX     = self.Limit_Param[MotorType][2]
+        q_uint      = float_to_uint(q, -Q_MAX, Q_MAX, 16)
+        dq_uint     = float_to_uint(dq, -DQ_MAX, DQ_MAX, 12)
+        tau_uint    = float_to_uint(tau, -TAU_MAX, TAU_MAX, 12)
+        data_buf    = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
         data_buf[0] = (q_uint >> 8) & 0xff
         data_buf[1] = q_uint & 0xff
         data_buf[2] = dq_uint >> 4
@@ -150,12 +150,12 @@ class MotorControl:
         if Motor.SlaveID not in self.motors_map:
             print("Control Pos_Vel Error : Motor ID not found")
             return
-        motorid = 0x100 + Motor.SlaveID
-        data_buf = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
+        motorid          = 0x100 + Motor.SlaveID
+        data_buf         = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
         P_desired_uint8s = float_to_uint8s(P_desired)
         V_desired_uint8s = float_to_uint8s(V_desired)
-        data_buf[0:4] = P_desired_uint8s
-        data_buf[4:8] = V_desired_uint8s
+        data_buf[0:4]    = P_desired_uint8s
+        data_buf[4:8]    = V_desired_uint8s
         self.__send_data(motorid, data_buf)
         # time.sleep(0.001)
         self.recv()  # receive the data from serial port
@@ -169,10 +169,10 @@ class MotorControl:
         if Motor.SlaveID not in self.motors_map:
             print("control_VEL ERROR : Motor ID not found")
             return
-        motorid = 0x200 + Motor.SlaveID
-        data_buf = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
+        motorid            = 0x200 + Motor.SlaveID
+        data_buf           = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
         Vel_desired_uint8s = float_to_uint8s(Vel_desired)
-        data_buf[0:4] = Vel_desired_uint8s
+        data_buf[0:4]      = Vel_desired_uint8s
         self.__send_data(motorid, data_buf)
         self.recv()  # receive the data from serial port
 
@@ -187,16 +187,16 @@ class MotorControl:
         if Motor.SlaveID not in self.motors_map:
             print("control_pos_vel ERROR : Motor ID not found")
             return
-        motorid = 0x300 + Motor.SlaveID
-        data_buf = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
+        motorid            = 0x300 + Motor.SlaveID
+        data_buf           = np.array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], np.uint8)
         Pos_desired_uint8s = float_to_uint8s(Pos_des)
-        data_buf[0:4] = Pos_desired_uint8s
-        Vel_uint = np.uint16(Vel_des*100)
-        ides_uint = np.uint16(i_des*10000)
-        data_buf[4] = Vel_uint & 0xff
-        data_buf[5] = Vel_uint >> 8
-        data_buf[6] = ides_uint & 0xff
-        data_buf[7] = ides_uint >> 8
+        data_buf[0:4]      = Pos_desired_uint8s
+        Vel_uint           = np.uint16(Vel_des*100)
+        ides_uint          = np.uint16(i_des*10000)
+        data_buf[4]        = Vel_uint & 0xff
+        data_buf[5]        = Vel_uint >> 8
+        data_buf[6]        = ides_uint & 0xff
+        data_buf[7]        = ides_uint >> 8
         self.__send_data(motorid, data_buf)
         self.recv()  # receive the data from serial port
 
@@ -217,7 +217,7 @@ class MotorControl:
         最好在上电后几秒后再使能电机
         :param Motor: Motor object 电机对象
         """
-        data_buf = np.array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfc], np.uint8)
+        data_buf  = np.array([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfc], np.uint8)
         enable_id = ((int(ControlMode)-1) << 2) + Motor.SlaveID
         self.__send_data(enable_id, data_buf)
         sleep(0.1)
@@ -244,52 +244,52 @@ class MotorControl:
     def recv(self):
         # 把上次没有解析完的剩下的也放进来
         data_recv = b''.join([self.data_save, self.serial_.read_all()])
-        packets = self.__extract_packets(data_recv)
+        packets   = self.__extract_packets(data_recv)
         for packet in packets:
-            data = packet[7:15]
+            data  = packet[7:15]
             CANID = (packet[6] << 24) | (packet[5] << 16) | (packet[4] << 8) | packet[3]
-            CMD = packet[1]
+            CMD   = packet[1]
             self.__process_packet(data, CANID, CMD)
 
     def recv_set_param_data(self):
         data_recv = self.serial_.read_all()
-        packets = self.__extract_packets(data_recv)
+        packets   = self.__extract_packets(data_recv)
         for packet in packets:
-            data = packet[7:15]
+            data  = packet[7:15]
             CANID = (packet[6] << 24) | (packet[5] << 16) | (packet[4] << 8) | packet[3]
-            CMD = packet[1]
+            CMD   = packet[1]
             self.__process_set_param_packet(data, CANID, CMD)
 
     def __process_packet(self, data, CANID, CMD):
         if CMD == 0x11:
             if CANID != 0x00:
                 if CANID in self.motors_map:
-                    state = np.uint16(np.uint16(data[0]) >> 4)
-                    q_uint = np.uint16((np.uint16(data[1]) << 8) | data[2])
-                    dq_uint = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
-                    tau_uint = np.uint16(((data[4] & 0xf) << 8) | data[5])
+                    state          = np.uint16(np.uint16(data[0]) >> 4)
+                    q_uint         = np.uint16((np.uint16(data[1]) << 8) | data[2])
+                    dq_uint        = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
+                    tau_uint       = np.uint16(((data[4] & 0xf) << 8) | data[5])
                     MotorType_recv = self.motors_map[CANID].MotorType
-                    Q_MAX = self.Limit_Param[MotorType_recv][0]
-                    DQ_MAX = self.Limit_Param[MotorType_recv][1]
-                    TAU_MAX = self.Limit_Param[MotorType_recv][2]
-                    recv_q = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
-                    recv_dq = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
-                    recv_tau = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
+                    Q_MAX          = self.Limit_Param[MotorType_recv][0]
+                    DQ_MAX         = self.Limit_Param[MotorType_recv][1]
+                    TAU_MAX        = self.Limit_Param[MotorType_recv][2]
+                    recv_q         = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
+                    recv_dq        = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
+                    recv_tau       = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
                     self.motors_map[CANID].recv_data(state, recv_q, recv_dq, recv_tau)
             else:
                 MasterID=data[0] & 0x0f
                 if MasterID in self.motors_map:
-                    state = np.uint16(np.uint16(data[0]) >> 4)
-                    q_uint = np.uint16((np.uint16(data[1]) << 8) | data[2])
-                    dq_uint = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
-                    tau_uint = np.uint16(((data[4] & 0xf) << 8) | data[5])
+                    state          = np.uint16(np.uint16(data[0]) >> 4)
+                    q_uint         = np.uint16((np.uint16(data[1]) << 8) | data[2])
+                    dq_uint        = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
+                    tau_uint       = np.uint16(((data[4] & 0xf) << 8) | data[5])
                     MotorType_recv = self.motors_map[MasterID].MotorType
-                    Q_MAX = self.Limit_Param[MotorType_recv][0]
-                    DQ_MAX = self.Limit_Param[MotorType_recv][1]
-                    TAU_MAX = self.Limit_Param[MotorType_recv][2]
-                    recv_q = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
-                    recv_dq = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
-                    recv_tau = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
+                    Q_MAX          = self.Limit_Param[MotorType_recv][0]
+                    DQ_MAX         = self.Limit_Param[MotorType_recv][1]
+                    TAU_MAX        = self.Limit_Param[MotorType_recv][2]
+                    recv_q         = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
+                    recv_dq        = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
+                    recv_tau       = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
                     self.motors_map[MasterID].recv_data(state, recv_q, recv_dq, recv_tau)
 
     def __process_set_param_packet(self, data, CANID, CMD):
@@ -338,8 +338,8 @@ class MotorControl:
         :param data:
         :return:
         """
-        self.send_data_frame[13] = motor_id & 0xff
-        self.send_data_frame[14] = (motor_id >> 8)& 0xff  #id high 8 bits
+        self.send_data_frame[13]    = motor_id & 0xff
+        self.send_data_frame[14]    = (motor_id >> 8)& 0xff  #id high 8 bits
         self.send_data_frame[21:29] = data
         self.serial_.write(bytes(self.send_data_frame.T))
 
@@ -367,9 +367,9 @@ class MotorControl:
         :param Motor: Motor object 电机对象
         :param ControlMode: Control_Type 电机控制模式 example:MIT:Control_Type.MIT MIT模式
         """
-        max_retries = 20
+        max_retries    = 20
         retry_interval = 0.1  #retry times
-        RID = 10
+        RID            = 10
         self.__write_motor_param(Motor, RID, np.uint8(ControlMode))
         for _ in range(max_retries):
             sleep(retry_interval)
@@ -420,52 +420,72 @@ class MotorControl:
 
     def change_motor_param(self, Motor, RID, data):
         """
-        change the RID of the motor 改变电机的参数
-        :param Motor: Motor object 电机对象
-        :param RID: DM_variable 电机参数
-        :param data: 电机参数的值
-        :return: True or False ,True means success, False means fail
+        Change a motor parameter and verify the new value.
         """
-        max_retries = 20
-        retry_interval = 0.05  #retry times
+        max_retries    = 20
+        retry_interval = 0.05
+
+        # Remove the previously stored value so it cannot be mistaken
+        # for the response to this new parameter change.
+        Motor.temp_param_dict.pop(RID, None)
 
         self.__write_motor_param(Motor, RID, data)
+
         for _ in range(max_retries):
             self.recv_set_param_data()
-            if Motor.SlaveID in self.motors_map and RID in self.motors_map[Motor.SlaveID].temp_param_dict:
-                if abs(self.motors_map[Motor.SlaveID].temp_param_dict[RID] - data) < 0.1:
+
+            if RID in Motor.temp_param_dict:
+                received_value = Motor.temp_param_dict[RID]
+
+                if abs(received_value - data) < 0.1:
                     return True
-                else:
-                    return False
+
+                print(
+                    f"Motor {Motor.SlaveID:02X}: "
+                    f"parameter {RID} verification failed. "
+                    f"Expected {data}, received {received_value}"
+                )
+                return False
+
             sleep(retry_interval)
+
+        print(
+            f"Motor {Motor.SlaveID:02X}: "
+            f"timeout reading parameter {RID} after change"
+        )
         return False
 
     def read_motor_param(self, Motor, RID):
         """
-        read only the RID of the motor 读取电机的内部信息例如 版本号等
-        :param Motor: Motor object 电机对象
-        :param RID: DM_variable 电机参数
-        :return: 电机参数的值
+        Read a motor parameter and wait for a fresh response.
         """
         max_retries = 20
-        retry_interval = 0.05  #retry times
+        retry_interval = 0.05
+
+        Motor.temp_param_dict.pop(RID, None)
         self.__read_RID_param(Motor, RID)
+
         for _ in range(max_retries):
             sleep(retry_interval)
             self.recv_set_param_data()
-            if Motor.SlaveID in self.motors_map:
-                if RID in self.motors_map[Motor.SlaveID].temp_param_dict:
-                    return self.motors_map[Motor.SlaveID].temp_param_dict[RID]
+
+            if RID in Motor.temp_param_dict:
+                return Motor.temp_param_dict[RID]
+
+        print(
+            f"Motor {Motor.SlaveID:02X}: "
+            f"timeout reading parameter {RID}"
+        )
         return None
 
     # -------------------------------------------------
     # Extract packets from the serial data
     def __extract_packets(self, data):
-        frames = []
-        header = 0xAA
-        tail = 0x55
-        frame_length = 16
-        i = 0
+        frames        = []
+        header        = 0xAA
+        tail          = 0x55
+        frame_length  = 16
+        i             = 0
         remainder_pos = 0
 
         while i <= len(data) - frame_length:
@@ -487,14 +507,14 @@ def LIMIT_MIN_MAX(x, min, max):
 
 def float_to_uint(x: float, x_min: float, x_max: float, bits):
     LIMIT_MIN_MAX(x, x_min, x_max)
-    span = x_max - x_min
+    span      = x_max - x_min
     data_norm = (x - x_min) / span
     return np.uint16(data_norm * ((1 << bits) - 1))
 
 def uint_to_float(x: np.uint16, min: float, max: float, bits):
-    span = max - min
+    span      = max - min
     data_norm = float(x) / ((1 << bits) - 1)
-    temp = data_norm * span + min
+    temp      = data_norm * span + min
     return np.float32(temp)
 
 def float_to_uint8s(value):
@@ -547,69 +567,69 @@ def get_enum_by_index(index, enum_class):
         return None
 
 class DM_Motor_Type(IntEnum):
-    DM4310 = 0
+    DM4310     = 0
     DM4310_48V = 1
-    DM4340 = 2
+    DM4340     = 2
     DM4340_48V = 3
-    DM6006 = 4
-    DM8006 = 5
-    DM8009 = 6
-    DM10010L = 7
-    DM10010 = 8
-    DMH3510 = 9
-    DMH6215 = 10
-    DMG6220 = 11
-    DM6248 = 12
+    DM6006     = 4
+    DM8006     = 5
+    DM8009     = 6
+    DM10010L   = 7
+    DM10010    = 8
+    DMH3510    = 9
+    DMH6215    = 10
+    DMG6220    = 11
+    DM6248     = 12
 
 class DM_variable(IntEnum):
-    UV_Value = 0
-    KT_Value = 1
-    OT_Value = 2
-    OC_Value = 3
-    ACC = 4
-    DEC = 5
-    MAX_SPD = 6
-    MST_ID = 7
-    ESC_ID = 8
-    TIMEOUT = 9
+    UV_Value  = 0
+    KT_Value  = 1
+    OT_Value  = 2
+    OC_Value  = 3
+    ACC       = 4
+    DEC       = 5
+    MAX_SPD   = 6
+    MST_ID    = 7
+    ESC_ID    = 8
+    TIMEOUT   = 9
     CTRL_MODE = 10
-    Damp = 11
-    Inertia = 12
-    hw_ver = 13
-    sw_ver = 14
-    SN = 15
-    NPP = 16
-    Rs = 17
-    LS = 18
-    Flux = 19
-    Gr = 20
-    PMAX = 21
-    VMAX = 22
-    TMAX = 23
-    I_BW = 24
-    KP_ASR = 25
-    KI_ASR = 26
-    KP_APR = 27
-    KI_APR = 28
-    OV_Value = 29
-    GREF = 30
-    Deta = 31
-    V_BW = 32
-    IQ_c1 = 33
-    VL_c1 = 34
-    can_br = 35
-    sub_ver = 36
-    u_off = 50
-    v_off = 51
-    k1 = 52
-    k2 = 53
-    m_off = 54
-    dir = 55
-    p_m = 80
-    xout = 81
+    Damp      = 11
+    Inertia   = 12
+    hw_ver    = 13
+    sw_ver    = 14
+    SN        = 15
+    NPP       = 16
+    Rs        = 17
+    LS        = 18
+    Flux      = 19
+    Gr        = 20
+    PMAX      = 21
+    VMAX      = 22
+    TMAX      = 23
+    I_BW      = 24
+    KP_ASR    = 25
+    KI_ASR    = 26
+    KP_APR    = 27
+    KI_APR    = 28
+    OV_Value  = 29
+    GREF      = 30
+    Deta      = 31
+    V_BW      = 32
+    IQ_c1     = 33
+    VL_c1     = 34
+    can_br    = 35
+    sub_ver   = 36
+    u_off     = 50
+    v_off     = 51
+    k1        = 52
+    k2        = 53
+    m_off     = 54
+    dir       = 55
+    p_m       = 80
+    xout      = 81
 
 class Control_Type(IntEnum):
-    MIT = 1
-    POS_VEL = 2
-    VEL = 3
+    MIT        = 1
+    POS_VEL    = 2
+    VEL        = 3
     Torque_Pos = 4

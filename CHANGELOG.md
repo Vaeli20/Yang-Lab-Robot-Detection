@@ -26,12 +26,53 @@ EX:
 - PATCH Add logic to runsheet teaser delete to delete corresponding
   schedule cards.
 -->
+## Jaelynn - 11/30/2026
+
+- Just did a look back on the files and removed unneeded spaces
+
+---
+## Jaelynn - 11/16/2026
+### Changed
+- `main.py` saves what was detected with the images captured
+- `camera.py` now has a way to record what was detected
+- fixed spacing in `ArmDriver.py`, `camera.py`, `DM_CAN.py`, `filter.py`, <br>`Gripper_test 09-25-2026.py`, and `main.py`
+
+---
+## Jaelynn - 11/13/2026
+### Changed
+- `main.py`: Added stop camera recording functions as they were missing.
+- `camera.py`: Changed lines 53, and 117 from using `CAP_MSMF` to `CAP_DSHOW` also made the function <br> `check_camera_quietly` to use error handling
+
+### Added
+- `Trajectory Points\RobotTrajectories` new trajectory recordings added during camera testing.
+
+---
+## Jaelynn - 11/9/2026 
+
+### Changed
+- `main.py` had a change in how trajectory recording saves files, along with now having the ability to be able to use multiple <br>cdcameras at once **NEEDS TO BE TESTED**
+
+---
+## Jaelynn - 11/6/2026 
+- Tested Trjectory Camera Recorder. Files from the recordings were added. 
+
+### Changed
+- Added a set to 0 into `main.py` so that robot can be reset to original position.
+
+---
+## Jaelynn - 11/2/2026
+### Changed
+- Modified `robot_worker.py` function `_drain_commands()` exception line, ```python except Exception as e:```, to revert back to display `connect` if port doesn't connect
+- Implemented camera recording in continous trajectory from `main.py`
+- for both `main.py` and `camera.py` the camera section was changed to allow changing of camera in the python application and not <br>solified in the code. 
+
+---
 ## Jaelynn - 10/30/2026
 ### Added
-- `Trajectory Points` folder had trejectory points added to it from todays testing of point trajectories camera references. <b>**NOTE** worked as intended.
+- `Trajectory Points` folder had trejectory points added to it from todays testing of point trajectories camera references. <br>**NOTE** worked as intended.
 ### Changed
-- added minor changes to `main.py` to ensure point trajectory recorded images correctly and stored them inside the correct file location.<b>Along with adding minor spelling changes to port connection
-- changed line 51 in `camera.py` to work for computer camera. > **NOTE** Will need to change to 1 for web camera.
+- added minor changes to `main.py` to ensure point trajectory recorded images correctly and stored them inside the correct file location.<br>Along with adding minor spelling changes to port connection
+- changed line 51 in `camera.py` to work for computer camera.  **NOTE** Will need to change to 1 for web camera.
 
 ### Removed
 - removed `robot_worker 09-25-2026.py` file as it was a duplicate of current `robot_worker.py` file

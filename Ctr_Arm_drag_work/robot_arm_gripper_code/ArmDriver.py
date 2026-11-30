@@ -30,12 +30,7 @@ class InverseDynamics:
         st = math.sin(theta)
         ca = math.cos(alpha)
         sa = math.sin(alpha)
-        return np.array([
-            [ct, -st, 0.0, a],
-            [st * ca, ct * ca, -sa, -d * sa],
-            [st * sa, ct * sa, ca, d * ca],
-            [0.0, 0.0, 0.0, 1.0]
-        ], dtype=float)
+        return np.array([[ct, -st, 0.0, a], [st * ca, ct * ca, -sa, -d * sa], [st * sa, ct * sa, ca, d * ca], [0.0, 0.0, 0.0, 1.0]], dtype=float)
 
     @staticmethod
     def cross(a, b):
@@ -64,20 +59,20 @@ class InverseDynamics:
             [0,           0,         0.1205, theta[0]],
             [math.pi/2,   0,         0,      theta[1] + math.pi],
             [0,           0.27722,   0,      theta[2] - math.radians(166.26)],
-            [0,           0.25216,    0,      theta[3] - math.radians(13.74)],
-            [-math.pi/2,  0.0743,   0,      theta[4] - math.pi / 2],
-            [-math.pi/2,  0,         0.03,  theta[5]]
+            [0,           0.25216,   0,      theta[3] - math.radians(13.74)],
+            [-math.pi/2,  0.0743,    0,      theta[4] - math.pi / 2],
+            [-math.pi/2,  0,         0.03,   theta[5]]
         ]
 
         alp = np.array([row[0] for row in dh_table])
-        a = np.array([row[1] for row in dh_table])
-        d = np.array([row[2] for row in dh_table])
-        th = np.array([row[3] for row in dh_table])
+        a   = np.array([row[1] for row in dh_table])
+        d   = np.array([row[2] for row in dh_table])
+        th  = np.array([row[3] for row in dh_table])
 
-        w0 = np.array([0.0, 0.0, 0.0])
+        w0  = np.array([0.0, 0.0, 0.0])
         wd0 = np.array([0.0, 0.0, 0.0])
         vd0 = np.array([0.0, 0.0, 9.8])
-        z = np.array([0.0, 0.0, 1.0])
+        z   = np.array([0.0, 0.0, 1.0])
 
         # Massess
         m = np.array([0.461, 0.770, 0.689, 0.390, 0.327, 0.501]) #最后一个不带夹爪是0.001，带夹爪是0.5
@@ -85,45 +80,45 @@ class InverseDynamics:
         # Inertia matrices
         I = [
             np.array([
-                [0.0001, -2.9664e-10, 6.4475e-07],
-                [-2.9664e-10, 0.001, 4.9794e-09],
-                [6.4475e-07, 4.9794e-09, 0.001]
+                [ 0.0001,     -2.9664e-10, 6.4475e-07],
+                [-2.9664e-10,  0.001,      4.9794e-09],
+                [ 6.4475e-07,  4.9794e-09, 0.001]
             ], dtype=float),
             np.array([
-                [0.001, -0.001, 0.00],
-                [-0.001, 0.089, 1.0034e-07],
-                [0.00, 1.0034e-07, 0.088]
+                [ 0.001, -0.001,      0.00],
+                [-0.001,  0.089,      1.0034e-07],
+                [ 0.00,   1.0034e-07, 0.088]
             ], dtype=float),
             np.array([
-                [0.001, 0.002, -0.000],
-                [0.002, 0.046, 0.0],
-                [-0.000, 0.0, 0.047]
+                [ 0.001, 0.002, -0.000],
+                [ 0.002, 0.046,  0.0],
+                [-0.000, 0.0,    0.047]
             ], dtype=float),
             np.array([
                 [0.002, 0.002, 0.0],
                 [0.002, 0.002, 0.0],
-                [0.0, 0.0, 0.004]
+                [0.0,   0.0,   0.004]
             ], dtype=float),
             np.array([
-                [0.000, -1.6995e-21, 5.2609e-22],
-                [-1.6995e-21, 5.8355e-06, 4.828e-08],
-                [5.2609e-22, 4.828e-08, 4.035e-06]
+                [ 0.000,      -1.6995e-21, 5.2609e-22],
+                [-1.6995e-21,  5.8355e-06, 4.828e-08],
+                [ 5.2609e-22,  4.828e-08,  4.035e-06]
             ], dtype=float),
             np.array([
-                [0.002, 2.4358e-20, -9.8167e-21],
-                [2.4358e-20, 0.002, -8.3423e-21],
-                [-9.8167e-21, -8.3423e-21, 0.0001]
+                [ 0.002,       2.4358e-20, -9.8167e-21],
+                [ 2.4358e-20,  0.002,      -8.3423e-21],
+                [-9.8167e-21, -8.3423e-21,  0.0001]
             ], dtype=float)
         ]
 
          # Centers of mass
         pc = [
-            np.array([0.000, 0.002, -0.005]),
-            np.array([0.204, -0.00, -0.001]),
-            np.array([0.180, 0.012,  0.000]),
-            np.array([0.061, 0.0560, 0.000]),
-            np.array([0.000, 0.005, 0.001]),
-            np.array([0.000, 0.00, 0.034])    #最后一个不带夹爪是[0.000, 0.00, 0.001]，带夹爪是[0.000, 0.00, 0.034]
+            np.array([0.000,  0.002,  -0.005]),
+            np.array([0.204, -0.00,   -0.001]),
+            np.array([0.180,  0.012,   0.000]),
+            np.array([0.061,  0.0560,  0.000]),
+            np.array([0.000,  0.005,   0.001]),
+            np.array([0.000,  0.00,    0.034])    #最后一个不带夹爪是[0.000, 0.00, 0.001]，带夹爪是[0.000, 0.00, 0.034]
         ]
 
         # T, R, Rt, p
@@ -148,12 +143,12 @@ class InverseDynamics:
         F = [None] * n
         N = [None] * n
         for i in range(n):
-            w[i + 1] = Rt[i].multiply(w[i]) + theta_d[i] * z
+            w[i + 1]  = Rt[i].multiply(w[i]) + theta_d[i] * z
             wd[i + 1] = Rt[i].multiply(wd[i]) + np.cross(Rt[i].multiply(w[i]), theta_d[i] * z) + theta_dd[i] * z
             vd[i + 1] = Rt[i].multiply(np.cross(wd[i], p[i]) + np.cross(w[i], np.cross(w[i], p[i])) + vd[i])
-            vc = np.cross(wd[i + 1], pc[i]) + np.cross(w[i + 1], np.cross(w[i + 1], pc[i])) + vd[i + 1]
-            F[i] = m[i] * vc
-            N[i] = np.dot(I[i], wd[i + 1]) + np.cross(w[i + 1], np.dot(I[i], w[i + 1]))
+            vc        = np.cross(wd[i + 1], pc[i]) + np.cross(w[i + 1], np.cross(w[i + 1], pc[i])) + vd[i + 1]
+            F[i]      = m[i] * vc
+            N[i]      = np.dot(I[i], wd[i + 1]) + np.cross(w[i + 1], np.dot(I[i], w[i + 1]))
 
         # Backward recursion
         if f_external is None:
@@ -253,30 +248,17 @@ class RobotController:
 
     def get_motor_params(self, motor):
         self.RobotCtrl.enable(motor)
-        print("slave ID:",self.RobotCtrl.read_motor_param(motor,DM_variable.ESC_ID))
-        print("Master ID:",self.RobotCtrl.read_motor_param(motor,DM_variable.MST_ID))
-        print("Work mode:",self.RobotCtrl.read_motor_param(motor,DM_variable.CTRL_MODE))
-        print("ACC:",self.RobotCtrl.read_motor_param(motor,DM_variable.ACC))
-        print("DEC:",self.RobotCtrl.read_motor_param(motor,DM_variable.DEC))
+        print("slave ID:",  self.RobotCtrl.read_motor_param(motor,DM_variable.ESC_ID))
+        print("Master ID:", self.RobotCtrl.read_motor_param(motor,DM_variable.MST_ID))
+        print("Work mode:", self.RobotCtrl.read_motor_param(motor,DM_variable.CTRL_MODE))
+        print("ACC:",       self.RobotCtrl.read_motor_param(motor,DM_variable.ACC))
+        print("DEC:",       self.RobotCtrl.read_motor_param(motor,DM_variable.DEC))
         print("V Kp: {:.5g}".format(self.RobotCtrl.read_motor_param(motor, DM_variable.KP_ASR)))
         print("V Ki: {:.5g}".format(self.RobotCtrl.read_motor_param(motor, DM_variable.KI_ASR)))
         print("Pos Kp: {:.5g}".format(self.RobotCtrl.read_motor_param(motor, DM_variable.KP_APR)))
         print("Pos Ki: {:.5g}".format(self.RobotCtrl.read_motor_param(motor, DM_variable.KI_APR)))
         print("Cur q: {:.5g}".format(motor.getPosition()))
         self.RobotCtrl.disable(motor)
-
-    # def set_motor_param(self, motor, acc, dec, kp_asr, ki_asr, kp_apr, ki_apr):
-    #     params = [acc, dec, kp_asr, ki_asr, kp_apr, ki_apr]
-    #     params_name = [DM_variable.ACC, DM_variable.DEC, DM_variable.KP_ASR, DM_variable.KI_ASR, DM_variable.KP_APR, DM_variable.KI_APR]
-    #     for i in range(len(params)):
-    #         self.RobotCtrl.change_motor_param(motor, params_name[i], params[i])
-    #         self.RobotCtrl.refresh_motor_status(motor)
-    #         cur_param = self.RobotCtrl.read_motor_param(motor, params_name[i])
-    #         if abs(cur_param - params[i]) > 1e-8:
-    #             print(cur_param)
-    #             return False
-
-    #     return True
 
     def set_motor_mode(self, motor, mode):
         """
@@ -285,7 +267,7 @@ class RobotController:
         """
         if isinstance(mode, str):
             mode_map = {'mit': Control_Type.MIT, 'pos_vel': Control_Type.POS_VEL}
-            mode = mode_map.get(mode, mode)
+            mode     = mode_map.get(mode, mode)
         curr_mode = self.RobotCtrl.read_motor_param(motor, DM_variable.CTRL_MODE)
         if curr_mode != mode:
             self.RobotCtrl.change_motor_param(motor, DM_variable.CTRL_MODE, mode)
@@ -294,17 +276,6 @@ class RobotController:
         if curr_mode != mode:
             return False
         return True
-
-    # def set_mode(self):
-    #     for i, joint in enumerate(self.joints):
-    #         if not self.set_motor_mode(joint, Control_Type.POS_VEL):
-    #             print(f"joint {i} set failed")
-    #             return False
-        
-    #     if not self.set_motor_mode(self.gripper, Control_Type.Torque_Pos):
-    #         return False
-        
-    #     return True
     
     def set_mit_mode(self):
         for i, joint in enumerate(self.joints):
@@ -327,20 +298,6 @@ class RobotController:
             return False
         
         return True
-
-    # def set_joint_param(self):
-    #     for joint in self.joints:
-    #         if joint.MotorType == DM_Motor_Type.DM4340:
-    #             if not self.set_motor_param(motor=joint, acc=8, dec=-8, kp_asr=0.000884, ki_asr=0.005, kp_apr=500, ki_apr=0.0001):
-    #                 return False
-    #         elif joint.MotorType == DM_Motor_Type.DM4310:
-    #             if not self.set_motor_param(motor=joint, acc=10, dec=-10, kp_asr=0.00172, ki_asr=0.002, kp_apr=100, ki_apr=0.01):
-    #                 return False
-    #         elif joint.MotorType == DM_Motor_Type.DM6248:
-    #             if not self.set_motor_param(motor=joint, acc=5, dec=-5, kp_asr=0.00068, ki_asr=0.001, kp_apr=400, ki_apr=0.001):
-    #                 return False
-
-    #     return True
 
     def set_zero(self) -> bool:
         ret = True
@@ -403,23 +360,13 @@ class RobotController:
             v_list = list(v)
         for i, joint in enumerate(self.joints):
             self.RobotCtrl.control_Pos_Vel(joint, q[i], v_list[i])
+            
     
     def set_gripper_angles(self, gripper_angle, v, tau_limit = 0.1):
         if self.type == 'follower':
             self.RobotCtrl.control_pos_force(self.gripper, gripper_angle, v, tau_limit)
         else:
             print("Only Slave Arm can set gripper")
-
-    # def check_joint_limits(self, joint_angles):
-    #     """检查关节角度是否在限程内。"""
-    #     for i, angle in enumerate(joint_angles):
-    #         min_val, max_val = self.joint_ranges[i]  # 获取最小和最大值
-    #         angle_rounded = round(angle, 2)  # 保留两位小数判断，避免精度误触
-    #         if not (min_val <= angle_rounded <= max_val):
-    #             raise ValueError(
-    #                 f"关节 {i + 1} 超出范围: 原始值 {angle:.3f}（保留两位 {angle_rounded}）不在 [{min_val}, {max_val}] 内"
-    #             )
-    #     return True
 
     def gravity_compensation(self):
         """
@@ -432,10 +379,10 @@ class RobotController:
             for joint in self.joints:
                 q.append(joint.getPosition())
                 dq.append(joint.getVelocity())
-            theta = np.array(self._invert_read(q))
+            theta   = np.array(self._invert_read(q))
             theta_d = np.array(self._invert_read(dq))  # 速度也要反转
 
-            theta_dd = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+            theta_dd   = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
             f_external = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
             tau = InverseDynamics.inv_dyn2(theta, theta_d, theta_dd, f_external)
 
