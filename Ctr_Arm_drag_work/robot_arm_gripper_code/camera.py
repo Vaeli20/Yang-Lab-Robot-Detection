@@ -1,13 +1,11 @@
 import os
 import cv2
-
 import yaml
 import torch
 
-from PyQt5.QtCore    import QThread, pyqtSignal, Qt
-from PyQt5.QtGui     import QImage, QPixmap
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QGroupBox, QLabel, QPushButton
-
+from PyQt5.QtCore                import QThread, pyqtSignal, Qt
+from PyQt5.QtGui                 import QImage, QPixmap
+from PyQt5.QtWidgets             import QWidget, QVBoxLayout, QGroupBox, QLabel, QPushButton
 from camera_files.detector       import Detector, draw_detections
 from camera_files.motion         import MotionDetector
 from camera_files.color_detector import get_dominant_color
@@ -44,10 +42,10 @@ class CameraWork(QThread):
             iou_th                = float(self.cfg['iou_threshold'])
             motion_history        = int(self.cfg['motion_history'])
             motion_area_threshold = int(self.cfg['motion_area_threshold'])
-            
+
             detector = Detector(model_name=model_name, conf=conf_th, iou=iou_th, imgsz=self.cfg['imgsz'])
             motion   = MotionDetector(history=motion_history, area_threshold=motion_area_threshold)
-            
+
             cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
             if not cap.isOpened():
                 self.log_msg.emit("ERROR: Could not open camera.")
@@ -61,7 +59,7 @@ class CameraWork(QThread):
                 # Adjust frame properties based on config
                 frame = cv2.convertScaleAbs(frame, alpha=self.cfg['contrast_alpha'], beta=self.cfg['brightness_beta'])
                 frame = adjust_saturation(frame, sat_scale=self.cfg['saturation_scale'])
-                
+
                 fgmask, motion_found, motion_boxes = motion.detect(frame)
                 detections = detector.predict(frame)
 
@@ -103,7 +101,7 @@ class CameraWork(QThread):
                 self.detection_ready.emit(self.camera_index, metadata)
 
                 out = draw_detections(frame, detections, motion_mask=fgmask)
-                
+
                 # annotate motion boxes
                 if motion_found:
                     for (x1, y1, x2, y2) in motion_boxes:
@@ -129,7 +127,6 @@ class CameraWork(QThread):
 
 def check_camera_quietly(index):
     """Check whether a camera index can be opened."""
-
     cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
 
     try:
@@ -139,6 +136,5 @@ def check_camera_quietly(index):
         ret, frame = cap.read()
 
         return ret and frame is not None
-
     finally:
         cap.release()

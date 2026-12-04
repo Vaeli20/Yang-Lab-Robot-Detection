@@ -70,11 +70,8 @@ class MotorControl:
     send_data_frame = np.array(
         [0x55, 0xAA, 0x1e, 0x03, 0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0x00, 0x08, 0x00,
          0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x00], np.uint8)
-    #                4310             4310_48         4340             4340_48
     Limit_Param = [[12.5,  30, 10],  [12.5, 50, 10],  [12.5,  8, 28],  [12.5, 10,  28],
-                   # 6006             8006            8009             10010L            10010
                    [12.5,  45, 20],  [12.5, 45, 40],  [12.5, 45, 54],  [12.5, 25, 200],  [12.5, 20, 200],
-                   # H3510            DMG62150        DMH6220
                    [12.5, 280,  1],  [12.5, 45, 10],  [12.5, 45, 10],  [12.5, 20, 120]]
 
     def __init__(self, serial_device):
@@ -157,7 +154,6 @@ class MotorControl:
         data_buf[0:4]    = P_desired_uint8s
         data_buf[4:8]    = V_desired_uint8s
         self.__send_data(motorid, data_buf)
-        # time.sleep(0.001)
         self.recv()  # receive the data from serial port
 
     def control_Vel(self, Motor, Vel_desired):
@@ -425,8 +421,6 @@ class MotorControl:
         max_retries    = 20
         retry_interval = 0.05
 
-        # Remove the previously stored value so it cannot be mistaken
-        # for the response to this new parameter change.
         Motor.temp_param_dict.pop(RID, None)
 
         self.__write_motor_param(Motor, RID, data)

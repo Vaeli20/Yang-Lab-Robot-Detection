@@ -111,7 +111,7 @@ class InverseDynamics:
             ], dtype=float)
         ]
 
-         # Centers of mass
+        # Centers of mass
         pc = [
             np.array([0.000,  0.002,  -0.005]),
             np.array([0.204, -0.00,   -0.001]),
@@ -198,8 +198,7 @@ class RobotController:
         self.type = type
 
         # 关节范围
-        # self.arm = RobotKinematics()
-        # self.joint_ranges = self.arm.joint_ranges
+
     def close_serial(self):
         """关闭串口设备，释放资源"""
         if hasattr(self, 'serial_device') and self.serial_device.is_open:
@@ -213,17 +212,16 @@ class RobotController:
             self.RobotCtrl.enable(joint)
             time.sleep(0.1)
             self.RobotCtrl.refresh_motor_status(joint)
-            # print("joint state:", joint.getState())
             if joint.getState() == 0:
                 return False
-        
+
         self.RobotCtrl.enable(self.gripper)
         time.sleep(0.1)
         self.RobotCtrl.refresh_motor_status(self.gripper)
         # print("gripper state:", self.gripper.getState())
         if self.gripper.getState() == 0:
             return False
-    
+
         print(f"{self.type} Arm is enabled")
         return True
 
@@ -231,18 +229,16 @@ class RobotController:
         for joint in self.joints:
             self.RobotCtrl.disable(joint)
             time.sleep(0.1)
-            # print("joint state:", joint.getState())
             self.RobotCtrl.refresh_motor_status(joint)
             if joint.getState() != 0:
                 return False
-        
+
         self.RobotCtrl.disable(self.gripper)
         time.sleep(0.1)
         self.RobotCtrl.refresh_motor_status(self.gripper)
-        # print("gripper state:", self.gripper.getState())
         if self.gripper.getState() != 0:
             return False
-        
+
         print(f"{self.type} Arm is disabled")
         return True
 
@@ -276,16 +272,16 @@ class RobotController:
         if curr_mode != mode:
             return False
         return True
-    
+
     def set_mit_mode(self):
         for i, joint in enumerate(self.joints):
             if not self.set_motor_mode(joint, Control_Type.MIT):
                 print(f"joint {i} set failed")
                 return False
-        
+
         if not self.set_motor_mode(self.gripper, Control_Type.MIT):
             return False
-        
+
         return True
 
     def set_pos_vel_mode(self):
@@ -293,10 +289,10 @@ class RobotController:
             if not self.set_motor_mode(joint, Control_Type.POS_VEL):
                 print(f"joint {i} set failed")
                 return False
-        
+
         if not self.set_motor_mode(self.gripper, Control_Type.Torque_Pos):
             return False
-        
+
         return True
 
     def set_zero(self) -> bool:
@@ -340,12 +336,12 @@ class RobotController:
             positions.append(round(float(joint.getPosition()), 7))
 
         return self._invert_read(positions)
-    
+
     def get_current_gripper_angles(self):
         self.RobotCtrl.refresh_motor_status(self.gripper)
         gripper = round(float(self.gripper.getPosition()), 7)
         return gripper
-    
+
     def set_joint_angles(self, q, v):
         """
         设置关节角度，可传入统一速度（标量）或每个关节独立速度（列表）。
@@ -360,8 +356,7 @@ class RobotController:
             v_list = list(v)
         for i, joint in enumerate(self.joints):
             self.RobotCtrl.control_Pos_Vel(joint, q[i], v_list[i])
-            
-    
+
     def set_gripper_angles(self, gripper_angle, v, tau_limit = 0.1):
         if self.type == 'follower':
             self.RobotCtrl.control_pos_force(self.gripper, gripper_angle, v, tau_limit)
@@ -387,7 +382,6 @@ class RobotController:
             tau = InverseDynamics.inv_dyn2(theta, theta_d, theta_dd, f_external)
 
             # 关节4（索引3）添加阻尼项：tau = -v × damping_coeff
-            #tau[3] -= theta_d[3] * 0  # 阻尼系数0.1，可以根据需要调整
             tau[3] = tau[3] * 1.2  # 力矩放大1.2倍，增强重力补偿效果，避免关节4下垂过快
 
             for i, joint in enumerate(self.joints):

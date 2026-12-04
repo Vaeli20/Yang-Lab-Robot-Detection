@@ -4,14 +4,14 @@ import csv
 import json
 import cv2
 import time
-from datetime import datetime
-from typing import List
 import torch
-
 import serial.tools.list_ports
-from PyQt5.QtCore import Qt, QTimer, QRect
-from PyQt5.QtGui import QBrush, QColor, QFont, QPixmap, QFontMetrics
-from PyQt5.QtWidgets import (
+
+from datetime           import datetime
+from typing             import List
+from PyQt5.QtCore       import Qt, QTimer, QRect
+from PyQt5.QtGui        import QBrush, QColor, QFont, QPixmap, QFontMetrics
+from PyQt5.QtWidgets    import (
     QAbstractScrollArea,
     QApplication,
     QFileDialog,
